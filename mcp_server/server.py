@@ -121,7 +121,24 @@ def github_create_comment(repo: str, issue_number: int, body: str) -> str:
 
 @mcp.tool()
 def web_search(query: str, max_results: int = 5) -> str:
-    """Search the web using DuckDuckGo and return top results."""
+    """Search the web and return top results.
+
+    Uses Tavily when TAVILY_API_KEY is set, otherwise falls back to DuckDuckGo.
+    """
+    tavily_api_key = os.getenv("TAVILY_API_KEY")
+    if tavily_api_key:
+        from tavily import TavilyClient
+        client = TavilyClient(api_key=tavily_api_key)
+        response = client.search(query=query, max_results=max_results)
+        results = response.get("results", [])
+        if not results:
+            return "(no results found)"
+        lines = [
+            f"{r['title']}\n{r['url']}\n{r.get('content', '')}\n"
+            for r in results
+        ]
+        return "\n---\n".join(lines)
+
     from duckduckgo_search import DDGS
     results = DDGS().text(query, max_results=max_results)
     if not results:
